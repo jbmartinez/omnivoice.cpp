@@ -1,0 +1,42 @@
+name: Build macOS ARM64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DGGML_METAL=ON \
+            -DGGML_METAL_EMBED_LIBRARY=ON \
+            -DGGML_BLAS=ON \
+            -DBUILD_SHARED_LIBS=OFF
+
+      - name: Compile
+        run: cmake --build build --parallel
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp build/omnivoice-tts dist/
+          cp build/omnivoice-codec dist/
+          cp build/tts-server dist/
+          tar -czf omnivoice-macos-arm64.tar.gz -C dist .
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnivoice-macos-arm64
+          path: omnivoice-macos-arm64.tar.gz
+          retention-days: 7
